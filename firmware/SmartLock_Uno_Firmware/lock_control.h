@@ -4,9 +4,9 @@
 #include <Arduino.h>
 #include <stdint.h>
 
-void lockInit(uint8_t servoPin, uint8_t exitBtnPin);
+void lockInit(uint8_t servoPin);
 void lockNow(void);
-void lockUnlockFor(uint8_t seconds, bool fromExitButton, uint32_t now);
+void lockUnlockFor(uint8_t seconds, uint32_t now);
 void lockFeedWatchdog(uint32_t now);
 bool lockUpdate(uint32_t now);
 uint8_t lockGetState(void);

@@ -19,7 +19,7 @@ static void dispatchRequest(const ProtocolRequest &req, uint32_t now)
 
     if (req.cmd == PROTO_CMD_UNLOCK) {
         if ((req.arg >= 1U) && (req.arg <= MAX_UNLOCK_S)) {
-            lockUnlockFor(req.arg, false, now);
+            lockUnlockFor(req.arg, now);
         } else {
             result = PROTO_RES_REJECTED;
         }
@@ -50,7 +50,7 @@ void setup(void)
 {
     protocolInit(SERIAL_BAUD_RATE);
     rfidInit(PIN_RC522_SS, PIN_RC522_RST);
-    lockInit(PIN_SERVO, PIN_EXIT_BUTTON);
+    lockInit(PIN_SERVO);
 }
 
 void loop(void)
