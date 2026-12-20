@@ -1,36 +1,62 @@
-import serial
+#!/usr/bin/env python3
+"""USB Serial test client for Jetson Nano <-> Arduino Uno (Python 3.6+ compatible)."""
+
+import argparse
+import sys
 import time
 
-SERIAL_PORT = "/dev/ttyUSB0"
-BAUD_RATE = 9600
+import serial
+from serial.tools import list_ports
 
-try:
-    ser = serial.Serial(
-        SERIAL_PORT,
-        BAUD_RATE,
-        timeout=2
+DEFAULT_BAUD_RATE = 9600
+BOOT_WAIT_S = 2.0
+READ_TIMEOUT_S = 2.0
+
+
+def detect_arduino_port():
+    """Auto-detect a single /dev/ttyACM* or /dev/ttyUSB* port."""
+    candidates = [
+        port.device
+        for port in list_ports.comports()
+        if port.device.startswith(("/dev/ttyACM", "/dev/ttyUSB"))
+    ]
+    if len(candidates) == 1:
+        return candidates[0]
+    if not candidates:
+        raise RuntimeError(
+            "No Arduino serial port found. Connect the Uno or pass /dev/ttyACM0 / /dev/ttyUSB0."
+        )
+    raise RuntimeError(
+        "Multiple serial ports found ({}); specify one explicitly.".format(", ".join(candidates))
     )
 
-    print("Connected to Arduino!")
 
-    time.sleep(2)
-    ser.reset_input_buffer()
+def parse_args():
+    parser = argparse.ArgumentParser(description="Send PING and OPEN to Arduino Uno over USB Serial.")
+    parser.add_argument("port", nargs="?", default=None, help="Serial port (auto-detected if omitted)")
+    parser.add_argument("--baud", type=int, default=DEFAULT_BAUD_RATE, help="Baud rate (default: 9600)")
+    return parser.parse_args()
 
-    # Gui lenh PING
-    ser.write(b"PING\n")
-    ser.flush()
 
-    response = ser.readline().decode("utf-8").strip()
-    print("Arduino response:", response)
+def main():
+    args = parse_args()
+    try:
+        port = args.port or detect_arduino_port()
+        with serial.Serial(port, args.baud, timeout=READ_TIMEOUT_S) as ser:
+            print("Connected to Arduino on {} at {} baud.".format(port, args.baud))
+            time.sleep(BOOT_WAIT_S)
+            ser.reset_input_buffer()
 
-    # Gui lenh OPEN
-    ser.write(b"OPEN\n")
-    ser.flush()
+            for cmd in (b"PING\n", b"OPEN\n"):
+                ser.write(cmd)
+                ser.flush()
+                response = ser.readline().decode("utf-8", errors="replace").strip()
+                print("Sent {} -> Arduino response: {}".format(cmd.decode("ascii").strip(), response))
+        return 0
+    except Exception as exc:
+        print("ERROR:", exc, file=sys.stderr)
+        return 1
 
-    response = ser.readline().decode("utf-8").strip()
-    print("Arduino response:", response)
 
-    ser.close()
-
-except Exception as e:
-    print("ERROR:", e)
+if __name__ == "__main__":
+    raise SystemExit(main())

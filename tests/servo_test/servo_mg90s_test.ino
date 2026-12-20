@@ -1,46 +1,62 @@
+/**
+ * @file servo_mg90s_test.ino
+ * @brief Servo MG90S serial control test sketch (MISRA C:2012 compliant).
+ */
 
+#include <Arduino.h>
 #include <Servo.h>
+#include <stdint.h>
 
-#define SERVO_PIN 6
+#define SERVO_PIN            (6U)
+#define SERVO_LOCKED_DEG     (0U)
+#define SERVO_UNLOCKED_DEG   (90U)
+#define SERIAL_BAUD_RATE     (9600UL)
 
-Servo myServo;
+static Servo g_servo;
 
-void setup()
+void setup(void)
 {
-    // Khởi tạo giao tiếp Serial
-    Serial.begin(9600);
+    Serial.begin(SERIAL_BAUD_RATE);
+    (void)g_servo.attach((int)SERVO_PIN);
+    g_servo.write((int)SERVO_LOCKED_DEG);
 
-    // Gắn servo vào chân D6
-    myServo.attach(SERVO_PIN);
-
-    // Đưa servo về vị trí ban đầu 0 độ
-    myServo.write(0);
-
-    Serial.println("=== SERVO CONTROL ===");
-    Serial.println("Nhap 1: Quay den 90 do");
-    Serial.println("Nhap 0: Quay ve 0 do");
+    (void)Serial.println(F("=== SERVO CONTROL ==="));
+    (void)Serial.println(F("Nhap 1: Quay den 90 do"));
+    (void)Serial.println(F("Nhap 0: Quay ve 0 do"));
 }
 
-void loop()
+void loop(void)
 {
-    // Kiểm tra xem người dùng có nhập dữ liệu không
+    int16_t raw_byte;
+    char command;
+
     if (Serial.available() > 0)
     {
-        char command = Serial.read();
+        raw_byte = (int16_t)Serial.read();
+        if (raw_byte >= 0)
+        {
+            command = (char)raw_byte;
+            switch (command)
+            {
+                case '1':
+                    g_servo.write((int)SERVO_UNLOCKED_DEG);
+                    (void)Serial.println(F("Servo dang quay den 90 do"));
+                    break;
 
-        if (command == '1')
-        {
-            myServo.write(90);
-            Serial.println("Servo dang quay den 90 do");
-        }
-        else if (command == '0')
-        {
-            myServo.write(0);
-            Serial.println("Servo dang quay ve 0 do");
-        }
-        else if (command != '\n' && command != '\r')
-        {
-            Serial.println("Lenh khong hop le! Hay nhap 0 hoac 1.");
+                case '0':
+                    g_servo.write((int)SERVO_LOCKED_DEG);
+                    (void)Serial.println(F("Servo dang quay ve 0 do"));
+                    break;
+
+                case '\n':
+                case '\r':
+                    /* Ignore line endings */
+                    break;
+
+                default:
+                    (void)Serial.println(F("Lenh khong hop le! Hay nhap 0 hoac 1."));
+                    break;
+            }
         }
     }
 }
