@@ -1,27 +1,45 @@
+/**
+ * @file config.h
+ * @brief Hardware pinout and timing configuration (MISRA C:2012 compliant).
+ *
+ * Power architecture:
+ *   - Jetson Nano supplies main power via USB to Arduino Uno.
+ *   - MFRC522 RFID reader powered from Arduino Uno 3.3V pin.
+ *   - MG90S servo powered from Arduino Uno 5V pin.
+ */
+
 #ifndef SMARTLOCK_CONFIG_H
 #define SMARTLOCK_CONFIG_H
 
-#include <Arduino.h>
 #include <stdint.h>
 
-/* ==================== Hardware Pinout (Arduino Uno) ====================
- * Power: Jetson Nano supplies main power via USB -> Arduino Uno
- *   - MFRC522 : VCC = 3.3V (Arduino Uno)
- *   - MG90S   : VCC = 5V   (Arduino Uno)
- */
-static const uint8_t PIN_RC522_SS    = 10U;
-static const uint8_t PIN_RC522_RST   = 9U;
-static const uint8_t PIN_SERVO       = 6U;
+#ifdef __cplusplus
+extern "C" {
+#endif
 
-/* ==================== Servo & Timing Constants ==================== */
-static const uint8_t  SERVO_LOCKED_DEG     = 0U;
-static const uint8_t  SERVO_UNLOCKED_DEG   = 90U;
-static const uint32_t SERIAL_BAUD_RATE     = 115200UL;
-static const uint32_t WATCHDOG_TIMEOUT_MS  = 2000UL;
-static const uint32_t CARD_DEDUP_MS        = 1500UL;
+/* Hardware pin assignments (Arduino Uno) */
+#define PIN_RC522_SS         (10U)
+#define PIN_RC522_RST        (9U)
+#define PIN_SERVO            (6U)
 
-/* ==================== Protocol Limits (PLAN.md §10.4) ==================== */
-static const uint8_t MAX_UNLOCK_S   = 30U;
-static const uint8_t MAX_REGISTER_S = 60U;
+/* Servo angles (degrees) */
+#define SERVO_LOCKED_DEG     (0U)
+#define SERVO_UNLOCKED_DEG   (90U)
+
+/* Communication & timing constants */
+#define SERIAL_BAUD_RATE     (115200UL)
+#define WATCHDOG_TIMEOUT_MS  (2000UL)
+#define CARD_DEDUP_MS        (1500UL)
+#define MS_PER_SECOND        (1000UL)
+#define MS_ROUND_UP_OFFSET   (999UL)
+
+/* Protocol limits (Smart-Lock-Brain PLAN.md section 10.4) */
+#define MAX_UNLOCK_S         (30U)
+#define MAX_REGISTER_S       (60U)
+#define MAX_REMAINING_S      (255UL)
+
+#ifdef __cplusplus
+}
+#endif
 
 #endif /* SMARTLOCK_CONFIG_H */

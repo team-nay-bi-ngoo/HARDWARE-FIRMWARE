@@ -1,47 +1,79 @@
+/**
+ * @file protocol.h
+ * @brief Binary USB Serial protocol with CRC-8 (MISRA C:2012 compliant).
+ */
+
 #ifndef SMARTLOCK_PROTOCOL_H
 #define SMARTLOCK_PROTOCOL_H
 
-#include <Arduino.h>
+#include <stdbool.h>
 #include <stdint.h>
 
-/* Frame markers & lengths (Smart-Lock-Brain PLAN.md §10.4) */
-static const uint8_t PROTO_REQUEST_START = 0xA6U;
-static const uint8_t PROTO_REPLY_START   = 0x6AU;
-static const uint8_t PROTO_CARD_START    = 0x6BU;
-static const uint8_t PROTO_REQUEST_LEN   = 5U;
-static const uint8_t PROTO_REPLY_LEN     = 6U;
-static const uint8_t PROTO_CARD_LEN      = 15U;
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+/* Frame start markers and fixed lengths (bytes) */
+#define PROTO_REQUEST_START        (0xA6U)
+#define PROTO_REPLY_START          (0x6AU)
+#define PROTO_CARD_START           (0x6BU)
+#define PROTO_REQUEST_LEN          (5U)
+#define PROTO_REPLY_LEN            (6U)
+#define PROTO_CARD_LEN             (15U)
+#define PROTO_UID_MAX_LEN          (10U)
 
 /* Command codes (Jetson -> Uno) */
-static const uint8_t PROTO_CMD_LOCK     = 0x01U;
-static const uint8_t PROTO_CMD_UNLOCK   = 0x02U;
-static const uint8_t PROTO_CMD_STATUS   = 0x03U;
-static const uint8_t PROTO_CMD_REGISTER = 0x04U;
+#define PROTO_CMD_LOCK             (0x01U)
+#define PROTO_CMD_UNLOCK           (0x02U)
+#define PROTO_CMD_STATUS           (0x03U)
+#define PROTO_CMD_REGISTER         (0x04U)
 
 /* Result codes (Uno -> Jetson) */
-static const uint8_t PROTO_RES_OK       = 0x00U;
-static const uint8_t PROTO_RES_REJECTED = 0x01U;
-static const uint8_t PROTO_RES_EVENT    = 0x02U;
-static const uint8_t PROTO_RES_FAULT    = 0x03U;
+#define PROTO_RES_OK               (0x00U)
+#define PROTO_RES_REJECTED         (0x01U)
+#define PROTO_RES_EVENT            (0x02U)
+#define PROTO_RES_FAULT            (0x03U)
 
-/* Lock states */
-static const uint8_t PROTO_STATE_LOCKED   = 0x00U;
-static const uint8_t PROTO_STATE_UNLOCKED = 0x01U;
+/* Lock state codes */
+#define PROTO_STATE_LOCKED         (0x00U)
+#define PROTO_STATE_UNLOCKED       (0x01U)
 
-/* Card read purpose */
-static const uint8_t PROTO_PURPOSE_NORMAL       = 0x00U;
-static const uint8_t PROTO_PURPOSE_REGISTRATION = 0x01U;
+/* Card purpose codes */
+#define PROTO_PURPOSE_NORMAL       (0x00U)
+#define PROTO_PURPOSE_REGISTRATION (0x01U)
 
-struct ProtocolRequest {
+/* CRC-8 parameters: polynomial 0x07, init 0x00, no reflection, no final XOR */
+#define PROTO_CRC8_POLY            (0x07U)
+#define PROTO_CRC8_INIT            (0x00U)
+#define PROTO_CRC8_MSB_MASK        (0x80U)
+
+typedef struct
+{
     uint8_t seq;
     uint8_t cmd;
     uint8_t arg;
-};
+} ProtocolRequest_t;
 
-void protocolInit(uint32_t baudRate);
-uint8_t protocolCrc8(const uint8_t *data, uint8_t len);
-bool protocolPollRequest(ProtocolRequest &outReq);
-void protocolSendReply(uint8_t seq, uint8_t result, uint8_t lockState, uint8_t remainingSec);
-void protocolSendCard(uint8_t seq, uint8_t purpose, const uint8_t *uid, uint8_t uidLen);
+void protocol_init(uint32_t baud_rate);
+
+uint8_t protocol_crc8(const uint8_t * const data, uint8_t len);
+
+bool protocol_poll_request(ProtocolRequest_t * const out_req);
+
+void protocol_send_reply(
+    uint8_t seq,
+    uint8_t result,
+    uint8_t lock_state,
+    uint8_t remaining_sec);
+
+void protocol_send_card(
+    uint8_t seq,
+    uint8_t purpose,
+    const uint8_t * const uid,
+    uint8_t uid_len);
+
+#ifdef __cplusplus
+}
+#endif
 
 #endif /* SMARTLOCK_PROTOCOL_H */
