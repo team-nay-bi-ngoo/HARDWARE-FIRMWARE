@@ -14,5 +14,5 @@ between Jetson Nano and Arduino Uno.
 - Command: OPEN
 
 ## Files
-- arduino_uno.ino: Arduino firmware
+- CodeUno-Jet.ino: Arduino firmware
 - jetson_serial.py: Jetson Python program
